@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SERP-Summarizer | Entity Analysis</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #8e44ad; --light: #f4f6f7; --badge-org: #d6eaf8; --badge-gpe: #d5f5e3; --badge-person: #fadbd8; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--light); color: #333; padding: 40px 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { margin: 0; color: var(--primary); font-size: 2.5rem; }
+        .header p { color: #7f8c8d; margin-top: 10px; }
+
+        /* Search Area */
+        .search-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .search-row { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex-grow: 1; padding: 12px; border: 2px solid #eee; border-radius: 6px; font-size: 1.1rem; }
+        button { padding: 12px 30px; background-color: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #71368a; }
+
+        /* Settings Panel */
+        .settings-row { display: flex; gap: 20px; align-items: center; border-top: 1px solid #eee; padding-top: 15px; font-size: 0.9rem; color: #555; }
+        select { padding: 8px; border-radius: 4px; border: 1px solid #ddd; background: #f9f9f9; }
+
+        /* Loader */
+        .loader { border: 5px solid #f3f3f3; border-top: 5px solid var(--accent); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Result Cards */
+        .result-card { background: white; border-radius: 10px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); border-left: 5px solid var(--accent); }
+        .result-title a { text-decoration: none; color: var(--primary); font-size: 1.3rem; font-weight: bold; }
+        .result-url { color: #95a5a6; font-size: 0.8rem; display: block; margin-bottom: 15px; }
+
+        /* Entity Badges */
+        .entity-box { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        .badge { padding: 4px 10px; border-radius: 15px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .b-org { background: var(--badge-org); color: #2980b9; }
+        .b-gpe { background: var(--badge-gpe); color: #27ae60; }
+        .b-person { background: var(--badge-person); color: #c0392b; }
+        .b-time { background: #eee; color: #555; }
+
+        /* Summary */
+        .summary-text { background: #fafafa; padding: 15px; border-radius: 6px; line-height: 1.6; color: #444; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>SERP-Summarizer</h1>
+        <p>Advanced Entity Extraction & Comparative Analysis</p>
+    </div>
+
+    <div class="search-card">
+        <form method="POST" onsubmit="document.getElementById('loader').style.display='block'">
+            <div class="search-row">
+                <input type="text" name="query" placeholder="Enter a topic..." required value="{{ query if query else '' }}">
+                <button type="submit">Analyze</button>
+            </div>
+
+            <div class="settings-row">
+                <span><strong>Configuration:</strong></span>
+
+                <label>Summary Detail:</label>
+                <select name="summary_len">
+                    <option value="short" {% if current_len == 'short' %}selected{% endif %}>Brief (Short)</option>
+                    <option value="medium" {% if current_len == 'medium' or not current_len %}selected{% endif %}>Standard (Medium)</option>
+                    <option value="long" {% if current_len == 'long' %}selected{% endif %}>Deep Dive (Long)</option>
+                </select>
+
+                <label>Max Results:</label>
+                <select name="num_results">
+                    <option value="3" {% if current_num == '3' %}selected{% endif %}>3 Sources</option>
+                    <option value="5" {% if current_num == '5' or not current_num %}selected{% endif %}>5 Sources</option>
+                    <option value="10" {% if current_num == '10' %}selected{% endif %}>10 Sources (Slow)</option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <div id="loader" class="loader"></div>
+
+    {% if results %}
+        {% for item in results %}
+        <div class="result-card">
+            <div class="result-title">
+                <a href="{{ item.href }}" target="_blank">{{ item.title }}</a>
+            </div>
+            <span class="result-url">{{ item.href }}</span>
+
+            <div class="entity-box">
+                <span class="badge b-time">⏱ {{ item.read_time }} min read</span>
+
+                {% for org in item.entities.ORG %}
+                    <span class="badge b-org">🏢 {{ org }}</span>
+                {% endfor %}
+
+                {% for loc in item.entities.GPE %}
+                    <span class="badge b-gpe">🌍 {{ loc }}</span>
+                {% endfor %}
+
+                {% for person in item.entities.PERSON %}
+                    <span class="badge b-person">👤 {{ person }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="summary-text">
+                <strong>AI Summary:</strong> {{ item.summary }}
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+</body>
+</html>
